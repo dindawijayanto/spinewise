@@ -37,7 +37,6 @@ namespace
         camera.reset();
         input.reset();
 
-        // Hadapkan belakang (tampak punggung/spine, bahu, dan pelvis) + sedikit zoom
         glm::mat4 model(1.0f);
         model = glm::scale(model, glm::vec3(1.18f));
         model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
@@ -122,7 +121,7 @@ namespace
             n.y,
             n.x * s + n.z * c));
     }
-} // namespace
+}
 
 PostureLabScreen::PostureLabScreen(App& app)
     : Screen(app)
@@ -161,7 +160,6 @@ void PostureLabScreen::onEnter()
         }
     }
 
-    // Parameter di Spine Lab bisa sudah berubah sejak terakhir masuk screen ini
     if (m_currentPreset == AnimationPreset::FromSpineLab &&
         m_loadedSpineRevision != m_app.spine().revision())
     {
@@ -311,7 +309,6 @@ void PostureLabScreen::drawUI()
         return;
     }
 
-    // Label wajib sesuai spesifikasi tugas: konsep postur, bukan latihan
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.78f, 0.28f, 1.0f));
     ImGui::TextWrapped("Label Edukasi: Visualisasi konsep biomekanika postur (bukan panduan latihan atau terapi medis).");
     ImGui::PopStyleColor();
@@ -320,7 +317,6 @@ void PostureLabScreen::drawUI()
     ImGui::Separator();
     ImGui::Spacing();
 
-    // 1. Pilihan Preset Animasi Keyframe
     ImGui::Text("Skenario Animasi Keyframe:");
     const char* presetNames[] = {
         "1. Progresi Kurva C (Thoracic Kanan)",
@@ -360,7 +356,6 @@ void PostureLabScreen::drawUI()
     ImGui::Separator();
     ImGui::Spacing();
 
-    // 2. Kontrol Playback: Play / Pause / Replay + Timeline
     ImGui::Text("Kontrol Animasi:");
     const float btnW = (ImGui::GetContentRegionAvail().x - 8.0f) * 0.5f;
 
@@ -420,7 +415,6 @@ void PostureLabScreen::drawUI()
     ImGui::Separator();
     ImGui::Spacing();
 
-    // 3. Ringkasan Biomekanika Real-time
     ImGui::Text("Respon Biomekanika Kerangka:");
     ImGui::BulletText("Pola Kurva: %s", m_activeParams.pattern == Spinewise::CurvePattern::C ? "Kurva C" : "Kurva S");
     ImGui::BulletText("Sudut Cobb Utama: %.1f deg", m_activeParams.primaryCobb);
@@ -667,15 +661,61 @@ bool PostureLabScreen::loadSkeletonBase(const std::string& objPath)
                 tri[v].regionId = regionId;
                 tri[v].part = part;
 
-                if (part == AnatomyPart::Lumbar) lumbarMinZ = std::min(lumbarMinZ, tri[v].pos.z);
-                if (part == AnatomyPart::Thoracic) thoracicMaxZ = std::max(thoracicMaxZ, tri[v].pos.z);
-                if (part == AnatomyPart::Pelvis)
+                // Fallback klasifikasi anatomi berdasarkan tinggi vertikal Z jika OBJ tidak memisahkan submesh
+                if (part == AnatomyPart::LowerLimb || part == AnatomyPart::Other)
+                {
+                    const float z = tri[v].pos.z;
+                    const float absX = std::abs(tri[v].pos.x);
+                    if (z > 1.35f)
+                    {
+                        tri[v].part = AnatomyPart::Skull;
+                    }
+                    else if (z > 1.05f)
+                    {
+                        tri[v].part = AnatomyPart::Cervical;
+                        tri[v].regionId = 1.0f;
+                    }
+                    else if (z > 0.42f)
+                    {
+                        if (absX > 0.35f)
+                            tri[v].part = AnatomyPart::UpperLimb;
+                        else if (absX > 0.12f)
+                            tri[v].part = AnatomyPart::ThoraxShoulder;
+                        else
+                        {
+                            tri[v].part = AnatomyPart::Thoracic;
+                            tri[v].regionId = 2.0f;
+                        }
+                    }
+                    else if (z > 0.10f)
+                    {
+                        if (absX > 0.28f)
+                            tri[v].part = AnatomyPart::UpperLimb;
+                        else
+                        {
+                            tri[v].part = AnatomyPart::Lumbar;
+                            tri[v].regionId = 3.0f;
+                        }
+                    }
+                    else if (z > -0.25f)
+                    {
+                        tri[v].part = AnatomyPart::Pelvis;
+                    }
+                    else
+                    {
+                        tri[v].part = AnatomyPart::LowerLimb;
+                    }
+                }
+
+                if (tri[v].part == AnatomyPart::Lumbar) lumbarMinZ = std::min(lumbarMinZ, tri[v].pos.z);
+                if (tri[v].part == AnatomyPart::Thoracic) thoracicMaxZ = std::max(thoracicMaxZ, tri[v].pos.z);
+                if (tri[v].part == AnatomyPart::Pelvis)
                 {
                     pelvisMinZ = std::min(pelvisMinZ, tri[v].pos.z);
                     pelvisMaxZ = std::max(pelvisMaxZ, tri[v].pos.z);
                 }
-                if (part == AnatomyPart::ThoraxShoulder) thoraxMaxZ = std::max(thoraxMaxZ, tri[v].pos.z);
-                if (part == AnatomyPart::LowerLimb) feetMinZ = std::min(feetMinZ, tri[v].pos.z);
+                if (tri[v].part == AnatomyPart::ThoraxShoulder) thoraxMaxZ = std::max(thoraxMaxZ, tri[v].pos.z);
+                if (tri[v].part == AnatomyPart::LowerLimb) feetMinZ = std::min(feetMinZ, tri[v].pos.z);
 
                 if (idx.normal_index >= 0 && static_cast<size_t>(3 * idx.normal_index + 2) < attrib.normals.size())
                 {
@@ -778,7 +818,6 @@ void PostureLabScreen::updateDeformedMesh(const Spinewise::SpineParams& params)
 
     const float spineSpanZ = std::max(0.001f, m_spineMaxZ - m_spineMinZ);
 
-    // Evaluasi kemiringan & pergeseran di dasar lumbar (Pelvis) dan puncak thoracic (Bahu)
     float pelvisOffsetX = 0.0f, pelvisRawTilt = 0.0f;
     float shoulderOffsetX = 0.0f, shoulderRawTilt = 0.0f;
     evaluateSpineCurve(params, 0.04f, pelvisOffsetX, pelvisRawTilt);
@@ -805,7 +844,6 @@ void PostureLabScreen::updateDeformedMesh(const Spinewise::SpineParams& params)
             float curveX = 0.0f, curveTilt = 0.0f;
             evaluateSpineCurve(params, u, curveX, curveTilt);
 
-            // Rotasi tiap vertebra terhadap sumbu pusat tulang belakang di ketinggian z-nya
             pos = rotateFrontalXZ(pos, 0.0f, pos.z, curveTilt);
             pos.x += curveX;
             norm = rotateNormalXZ(norm, curveTilt);
@@ -823,8 +861,6 @@ void PostureLabScreen::updateDeformedMesh(const Spinewise::SpineParams& params)
 
         case AnatomyPart::ThoraxShoulder:
         {
-            // Bagian atas sangkar dada & bahu (clavicula/scapula) mengikuti kemiringan bahu
-            // Bagian bawah sangkar dada bertransisi halus menuju kurva thoracic tengah
             const float u = std::clamp((pos.z - m_spineMinZ) / spineSpanZ, 0.0f, 1.0f);
             float curveX = 0.0f, curveTilt = 0.0f;
             evaluateSpineCurve(params, u, curveX, curveTilt);
@@ -847,7 +883,6 @@ void PostureLabScreen::updateDeformedMesh(const Spinewise::SpineParams& params)
                 pos = glm::vec3(0.0f);
                 break;
             }
-            // Lengan ikut bergeser & miring bersama sendi bahu
             pos = rotateFrontalXZ(pos, 0.0f, m_shoulderPivotZ, shoulderTiltRad * 0.75f);
             pos.x += shoulderOffsetX;
             norm = rotateNormalXZ(norm, shoulderTiltRad * 0.75f);
@@ -886,7 +921,6 @@ void PostureLabScreen::updateDeformedMesh(const Spinewise::SpineParams& params)
                 pos = glm::vec3(0.0f);
                 break;
             }
-            // Sendi panggul atas mengikuti pelvis, telapak kaki tetap menapak di lantai
             const float legSpan = std::max(0.001f, m_pelvisPivotZ - m_feetMinZ);
             const float hipWeight = smoothStep01((pos.z - m_feetMinZ) / legSpan);
             pos.x += pelvisOffsetX * hipWeight;
