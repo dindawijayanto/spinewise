@@ -130,6 +130,8 @@ int App::run()
         glClearColor(0.10f, 0.11f, 0.13f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+        m_spine.update(dt);
+
         if (m_current)
         {
             m_current->update(dt);

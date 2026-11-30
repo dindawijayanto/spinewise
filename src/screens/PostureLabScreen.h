@@ -71,7 +71,8 @@ private:
     {
         CCurveProgression = 0,
         SCurveCompensation,
-        AlignmentCycle
+        AlignmentCycle,
+        FromSpineLab // netral -> parameter input user di Spine Lab (SpineController)
     };
 
     bool loadSkeletonBase(const std::string& objPath);
@@ -105,6 +106,7 @@ private:
 
     // Keyframe & Playback State
     AnimationPreset m_currentPreset = AnimationPreset::CCurveProgression;
+    unsigned int m_loadedSpineRevision = 0; // revisi SpineController saat preset FromSpineLab dibuat
     std::vector<PostureKeyframe> m_keyframes;
 
     bool m_isPlaying = true;

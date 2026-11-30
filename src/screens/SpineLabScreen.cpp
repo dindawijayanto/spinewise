@@ -75,10 +75,11 @@ void SpineLabScreen::onExit()
 void SpineLabScreen::update(float dt)
 {
     m_camera.update(dt);
-    m_spineDeformer.update(dt);
 
+    // Animasi deformer di-update App setiap frame (SpineController::update)
+    const Spinewise::SpineController& spine = m_app.spine();
     m_highlightState = Spinewise::SpineHighlightEvaluator::evaluate(
-        m_params, m_spineDeformer.getVertebrae(), m_highlightParams);
+        spine.params(), spine.vertebrae(), m_highlightParams);
 
     const int w = m_app.framebufferWidth();
     const int h = m_app.framebufferHeight();
@@ -169,13 +170,13 @@ void SpineLabScreen::renderSideIndicators(const glm::mat4& view, const glm::mat4
 
 void SpineLabScreen::renderReference(const glm::mat4& view, const glm::mat4& proj, float alpha)
 {
-    for (const auto& v : m_spineDeformer.getVertebrae())
+    for (const auto& v : m_app.spine().vertebrae())
         renderVertebra(v, /*useBase=*/true, view, proj, alpha);
 }
 
 void SpineLabScreen::renderDeformed(const glm::mat4& view, const glm::mat4& proj, float alpha)
 {
-    for (const auto& v : m_spineDeformer.getVertebrae())
+    for (const auto& v : m_app.spine().vertebrae())
         renderVertebra(v, /*useBase=*/false, view, proj, alpha);
 }
 
@@ -282,9 +283,11 @@ void SpineLabScreen::drawUI()
 {
     ui::drawTopBar(m_app, name());
 
-    if (ui::drawSpineParamsPanel(m_params, m_highlightParams, m_highlightState))
+    // Panel mengedit salinan; kalau ada perubahan, kirim ke SpineController
+    Spinewise::SpineParams edited = m_app.spine().params();
+    if (ui::drawSpineParamsPanel(edited, m_highlightParams, m_highlightState))
     {
-        m_spineDeformer.applyDeformation(m_params, false);
+        m_app.spine().apply(edited);
     }
 
     ImGui::Begin("Camera Controls");
@@ -304,7 +307,10 @@ void SpineLabScreen::drawUI()
 
     ImGui::Separator();
     if (ImGui::Button("Putar Animasi Transisi (1.5s)"))
-        m_spineDeformer.applyDeformation(m_params, true);
+        m_app.spine().replayTransition();
+    ImGui::SameLine();
+    if (ImGui::Button("Reset ke Normal"))
+        m_app.spine().reset();
 
     ImGui::Separator();
     ImGui::Text("Mode Perbandingan:");
