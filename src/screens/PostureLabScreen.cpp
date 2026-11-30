@@ -161,6 +161,13 @@ void PostureLabScreen::onEnter()
         }
     }
 
+    // Parameter di Spine Lab bisa sudah berubah sejak terakhir masuk screen ini
+    if (m_currentPreset == AnimationPreset::FromSpineLab &&
+        m_loadedSpineRevision != m_app.spine().revision())
+    {
+        loadPreset(AnimationPreset::FromSpineLab);
+    }
+
     resetPostureCamera(m_camera, m_cameraInput, m_modelMatrix);
     m_currentTime = 0.0f;
     m_isPlaying = true;
@@ -318,7 +325,8 @@ void PostureLabScreen::drawUI()
     const char* presetNames[] = {
         "1. Progresi Kurva C (Thoracic Kanan)",
         "2. Kompensasi Kurva S (Bahu vs Pelvis)",
-        "3. Siklus Keselarasan Postur"
+        "3. Siklus Keselarasan Postur",
+        "4. Parameter dari Spine Lab"
     };
     int presetIdx = static_cast<int>(m_currentPreset);
     ImGui::SetNextItemWidth(-1.0f);
@@ -328,6 +336,24 @@ void PostureLabScreen::drawUI()
         m_currentTime = 0.0f;
         m_isPlaying = true;
         m_lastEvaluatedPrimary = -1.0f;
+    }
+
+    if (m_currentPreset == AnimationPreset::FromSpineLab)
+    {
+        const Spinewise::SpineParams& user = m_app.spine().params();
+        if (user.primaryCobb <= 0.0f && !(user.pattern == Spinewise::CurvePattern::S && user.secondaryCobb > 0.0f))
+        {
+            ImGui::TextColored(ImVec4(0.95f, 0.78f, 0.28f, 1.0f), "Belum ada kurva.");
+            ImGui::TextWrapped("Atur Cobb angle di Spine Lab dulu, lalu kembali ke sini.");
+            if (ImGui::Button("Buka Spine Lab", ImVec2(-1.0f, 28.0f)))
+            {
+                m_app.switchTo(ScreenId::SpineLab);
+            }
+        }
+        else
+        {
+            ImGui::TextDisabled("Animasi dari postur netral ke input Spine Lab.");
+        }
     }
 
     ImGui::Spacing();
@@ -458,6 +484,19 @@ void PostureLabScreen::loadPreset(AnimationPreset preset)
         m_keyframes.push_back({ 0.33f, kf1, "Kurva Thoracic Muncul" });
         m_keyframes.push_back({ 0.70f, kf2, "Kompensasi Lumbar & Pelvis" });
         m_keyframes.push_back({ 1.00f, kf3, "Keseimbangan Kompensatoris" });
+    }
+    else if (preset == AnimationPreset::FromSpineLab)
+    {
+        m_duration = 4.0f;
+        m_loadedSpineRevision = m_app.spine().revision();
+
+        const Spinewise::SpineParams user = m_app.spine().params();
+        Spinewise::SpineParams neutral = user;
+        neutral.primaryCobb = 0.0f;
+        neutral.secondaryCobb = 0.0f;
+
+        m_keyframes.push_back({ 0.00f, neutral, "Postur Netral (0 deg)" });
+        m_keyframes.push_back({ 1.00f, user, "Input Spine Lab" });
     }
     else
     {

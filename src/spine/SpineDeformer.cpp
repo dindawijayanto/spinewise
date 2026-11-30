@@ -64,6 +64,13 @@ namespace Spinewise {
     }
 
     void SpineDeformer::applyDeformation(const SpineParams& params, bool animate) {
+        // Mulai dari spine normal supaya sisa deformasi lama (region/pola sebelumnya,
+        // atau Cobb yang diturunkan ke 0) tidak tertinggal.
+        for (auto& v : m_vertebrae) {
+            v.targetPosition = v.basePosition;
+            v.targetRotation = glm::vec3(0.0f);
+        }
+
         if (params.pattern == CurvePattern::C) {
             calculateCDeformation(params);
         }

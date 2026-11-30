@@ -2,6 +2,7 @@
 
 #include "core/Screen.h"
 #include "core/ScreenId.h"
+#include "spine/SpineController.h"
 
 #include <array>
 #include <memory>
@@ -28,6 +29,10 @@ public:
     int framebufferWidth() const { return m_fbWidth; }
     int framebufferHeight() const { return m_fbHeight; }
 
+    // Parameter skoliosis aktif, dipakai bersama semua screen.
+    Spinewise::SpineController& spine() { return m_spine; }
+    const Spinewise::SpineController& spine() const { return m_spine; }
+
 private:
     bool init();
     void shutdown();
@@ -36,6 +41,8 @@ private:
     GLFWwindow* m_window = nullptr;
     int m_fbWidth = 0;
     int m_fbHeight = 0;
+
+    Spinewise::SpineController m_spine;
 
     std::array<std::unique_ptr<Screen>, static_cast<size_t>(ScreenId::Count)> m_screens;
     Screen* m_current = nullptr;

@@ -40,8 +40,7 @@ private:
     void renderOverlay(int fbW, int fbH);
     void renderSingle(int fbW, int fbH);
 
-    Spinewise::SpineDeformer m_spineDeformer;
-    Spinewise::SpineParams m_params;
+    // Parameter & deformer ada di App::spine() (SpineController), dipakai bersama Posture Lab.
     Spinewise::HighlightParams m_highlightParams;
     Spinewise::SpineHighlightState m_highlightState;
 
