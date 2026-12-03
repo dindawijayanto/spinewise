@@ -1,6 +1,7 @@
 #include "screens/SpineLabScreen.h"
 
 #include "core/App.h"
+#include "render/Lighting.h"
 #include "ui/CommonUI.h"
 #include "ui/SpineParamsPanel.h"
 
@@ -13,24 +14,55 @@
 
 void SpineLabScreen::initCubeMesh()
 {
+    // Interleaved: position (3 floats) + normal (3 floats)
     const float vertices[] = {
-        -0.5f, -0.5f, -0.5f,   0.5f,  0.5f, -0.5f,   0.5f, -0.5f, -0.5f,
-         0.5f,  0.5f, -0.5f,  -0.5f, -0.5f, -0.5f,  -0.5f,  0.5f, -0.5f,
+        // Back face (-Z)
+        -0.5f, -0.5f, -0.5f,   0.0f,  0.0f, -1.0f,
+         0.5f,  0.5f, -0.5f,   0.0f,  0.0f, -1.0f,
+         0.5f, -0.5f, -0.5f,   0.0f,  0.0f, -1.0f,
+         0.5f,  0.5f, -0.5f,   0.0f,  0.0f, -1.0f,
+        -0.5f, -0.5f, -0.5f,   0.0f,  0.0f, -1.0f,
+        -0.5f,  0.5f, -0.5f,   0.0f,  0.0f, -1.0f,
 
-        -0.5f, -0.5f,  0.5f,   0.5f, -0.5f,  0.5f,   0.5f,  0.5f,  0.5f,
-         0.5f,  0.5f,  0.5f,  -0.5f,  0.5f,  0.5f,  -0.5f, -0.5f,  0.5f,
+        // Front face (+Z)
+        -0.5f, -0.5f,  0.5f,   0.0f,  0.0f,  1.0f,
+         0.5f, -0.5f,  0.5f,   0.0f,  0.0f,  1.0f,
+         0.5f,  0.5f,  0.5f,   0.0f,  0.0f,  1.0f,
+         0.5f,  0.5f,  0.5f,   0.0f,  0.0f,  1.0f,
+        -0.5f,  0.5f,  0.5f,   0.0f,  0.0f,  1.0f,
+        -0.5f, -0.5f,  0.5f,   0.0f,  0.0f,  1.0f,
 
-        -0.5f,  0.5f,  0.5f,  -0.5f,  0.5f, -0.5f,  -0.5f, -0.5f, -0.5f,
-        -0.5f, -0.5f, -0.5f,  -0.5f, -0.5f,  0.5f,  -0.5f,  0.5f,  0.5f,
+        // Left face (-X)
+        -0.5f,  0.5f,  0.5f,  -1.0f,  0.0f,  0.0f,
+        -0.5f,  0.5f, -0.5f,  -1.0f,  0.0f,  0.0f,
+        -0.5f, -0.5f, -0.5f,  -1.0f,  0.0f,  0.0f,
+        -0.5f, -0.5f, -0.5f,  -1.0f,  0.0f,  0.0f,
+        -0.5f, -0.5f,  0.5f,  -1.0f,  0.0f,  0.0f,
+        -0.5f,  0.5f,  0.5f,  -1.0f,  0.0f,  0.0f,
 
-         0.5f,  0.5f,  0.5f,   0.5f, -0.5f, -0.5f,   0.5f,  0.5f, -0.5f,
-         0.5f, -0.5f, -0.5f,   0.5f,  0.5f,  0.5f,   0.5f, -0.5f,  0.5f,
+        // Right face (+X)
+         0.5f,  0.5f,  0.5f,   1.0f,  0.0f,  0.0f,
+         0.5f, -0.5f, -0.5f,   1.0f,  0.0f,  0.0f,
+         0.5f,  0.5f, -0.5f,   1.0f,  0.0f,  0.0f,
+         0.5f, -0.5f, -0.5f,   1.0f,  0.0f,  0.0f,
+         0.5f,  0.5f,  0.5f,   1.0f,  0.0f,  0.0f,
+         0.5f, -0.5f,  0.5f,   1.0f,  0.0f,  0.0f,
 
-        -0.5f, -0.5f, -0.5f,   0.5f, -0.5f, -0.5f,   0.5f, -0.5f,  0.5f,
-         0.5f, -0.5f,  0.5f,  -0.5f, -0.5f,  0.5f,  -0.5f, -0.5f, -0.5f,
+        // Bottom face (-Y)
+        -0.5f, -0.5f, -0.5f,   0.0f, -1.0f,  0.0f,
+         0.5f, -0.5f, -0.5f,   0.0f, -1.0f,  0.0f,
+         0.5f, -0.5f,  0.5f,   0.0f, -1.0f,  0.0f,
+         0.5f, -0.5f,  0.5f,   0.0f, -1.0f,  0.0f,
+        -0.5f, -0.5f,  0.5f,   0.0f, -1.0f,  0.0f,
+        -0.5f, -0.5f, -0.5f,   0.0f, -1.0f,  0.0f,
 
-        -0.5f,  0.5f, -0.5f,   0.5f,  0.5f,  0.5f,   0.5f,  0.5f, -0.5f,
-         0.5f,  0.5f,  0.5f,  -0.5f,  0.5f, -0.5f,  -0.5f,  0.5f,  0.5f
+        // Top face (+Y)
+        -0.5f,  0.5f, -0.5f,   0.0f,  1.0f,  0.0f,
+         0.5f,  0.5f,  0.5f,   0.0f,  1.0f,  0.0f,
+         0.5f,  0.5f, -0.5f,   0.0f,  1.0f,  0.0f,
+         0.5f,  0.5f,  0.5f,   0.0f,  1.0f,  0.0f,
+        -0.5f,  0.5f, -0.5f,   0.0f,  1.0f,  0.0f,
+        -0.5f,  0.5f,  0.5f,   0.0f,  1.0f,  0.0f
     };
 
     glGenVertexArrays(1, &m_cubeVAO);
@@ -40,10 +72,14 @@ void SpineLabScreen::initCubeMesh()
     glBindBuffer(GL_ARRAY_BUFFER, m_cubeVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), reinterpret_cast<void*>(0));
+    constexpr GLsizei stride = 6 * sizeof(float);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(0));
     glEnableVertexAttribArray(0);
 
     glDisableVertexAttribArray(1);
+
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(3 * sizeof(float)));
+    glEnableVertexAttribArray(2);
 
     glBindVertexArray(0);
 }
@@ -76,7 +112,6 @@ void SpineLabScreen::update(float dt)
 {
     m_camera.update(dt);
 
-    // Animasi deformer di-update App setiap frame (SpineController::update)
     const Spinewise::SpineController& spine = m_app.spine();
     m_highlightState = Spinewise::SpineHighlightEvaluator::evaluate(
         spine.params(), spine.vertebrae(), m_highlightParams);
@@ -112,14 +147,16 @@ void SpineLabScreen::renderVertebra(const Spinewise::Vertebra& v, bool useBase,
     m_shader->setMat4("uProjection", proj);
     m_shader->setFloat("uAlpha",     alpha);
 
-    // Apply Vertebra Highlight evaluation
     const auto& vInfo = (v.id >= 0 && v.id < static_cast<int>(m_highlightState.vertebraHighlights.size()))
                         ? m_highlightState.vertebraHighlights[v.id]
                         : Spinewise::VertebraHighlightInfo{};
 
-    glVertexAttrib3f(1, vInfo.color.r, vInfo.color.g, vInfo.color.b);
+    const bool isDefaultThoracic = (vInfo.type == Spinewise::VertebraHighlightType::None) &&
+                                   !vInfo.isAffected &&
+                                   (v.id >= 5 && v.id <= 16);
+    const glm::vec3 color = isDefaultThoracic ? render::kBoneBaseColor : vInfo.color;
+    glVertexAttrib3f(1, color.r, color.g, color.b);
 
-    // Convex / Concave side tinting on vertebra
     const bool enableSide = m_highlightParams.enableSideVisualization && vInfo.isAffected;
     m_shader->setInt("uEnableSideViz", enableSide ? 1 : 0);
 
@@ -135,7 +172,8 @@ void SpineLabScreen::renderSideIndicators(const glm::mat4& view, const glm::mat4
 {
     if (!m_highlightParams.enableSideVisualization) return;
 
-    // Render 3D guide indicators on Left and Right of affected curve
+    render::applyBlinnPhongMaterial(*m_shader, render::kIndicatorMaterial);
+
     const float convexX = (m_highlightState.primaryConvexDirection == Spinewise::Direction::Right) ? -2.8f : 2.8f;
     const float concaveX = -convexX;
 
@@ -260,6 +298,7 @@ void SpineLabScreen::render()
         return;
 
     m_shader->use();
+    render::applyBlinnPhongLighting(*m_shader, m_camera.position(), render::kBoneMaterial);
 
     const int fbW = m_app.framebufferWidth();
     const int fbH = m_app.framebufferHeight();
