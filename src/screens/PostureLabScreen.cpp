@@ -1,6 +1,7 @@
 #include "screens/PostureLabScreen.h"
 
 #include "core/App.h"
+#include "render/Lighting.h"
 #include "render/Shader.h"
 
 #include <GLFW/glfw3.h>
@@ -42,10 +43,7 @@ namespace
         model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
         modelMatrix = model;
     }
-
-    // Evaluasi pergeseran lateral X dan sudut miring (radian di bidang frontal X-Z Blender)
-    // u in [0, 1] dari dasar lumbar (L5) ke puncak thoracic (T1)
-    void evaluateSpineCurve(const Spinewise::SpineParams& params, float u, float& outOffsetX, float& outTiltRad)
+   void evaluateSpineCurve(const Spinewise::SpineParams& params, float u, float& outOffsetX, float& outTiltRad)
     {
         const float dirSign = (params.primaryDirection == Spinewise::Direction::Right) ? -1.0f : 1.0f;
         const float primaryAmp = (params.primaryCobb / 70.0f) * 0.28f;
@@ -99,7 +97,6 @@ namespace
         }
     }
 
-    // Rotasi 2D di bidang frontal (X, Z) terhadap titik pivot (pivotX, pivotZ)
     glm::vec3 rotateFrontalXZ(const glm::vec3& p, float pivotX, float pivotZ, float angleRad)
     {
         const float dx = p.x - pivotX;
@@ -270,8 +267,8 @@ void PostureLabScreen::render()
     m_shader->setMat4("uProjection", m_camera.projectionMatrix());
 
     const glm::vec3 camPos = m_camera.position();
-    m_shader->setVec3("uViewPos", camPos);
-    m_shader->setVec3("uLightPos", camPos + glm::vec3(2.0f, 3.0f, 2.5f));
+    render::applyBlinnPhongLighting(*m_shader, camPos, render::kBoneMaterial);
+    m_shader->setVec3("uBoneBaseColor", render::kBoneBaseColor);
     m_shader->setInt("uHoveredRegion", 0);
     m_shader->setInt("uSelectedRegion", 0);
 

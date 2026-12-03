@@ -1,6 +1,7 @@
 #include "screens/SkeletonExplorerScreen.h"
 
 #include "core/App.h"
+#include "render/Lighting.h"
 #include "render/Shader.h"
 
 #include <GLFW/glfw3.h>
@@ -206,8 +207,8 @@ void SkeletonExplorerScreen::render()
     m_shader->setMat4("uProjection", m_camera.projectionMatrix());
 
     const glm::vec3 camPos = m_camera.position();
-    m_shader->setVec3("uViewPos", camPos);
-    m_shader->setVec3("uLightPos", camPos + glm::vec3(2.0f, 3.0f, 2.5f));
+    render::applyBlinnPhongLighting(*m_shader, camPos, render::kBoneMaterial);
+    m_shader->setVec3("uBoneBaseColor", render::kBoneBaseColor);
 
     m_shader->setInt("uHoveredRegion", static_cast<int>(m_hoveredRegion));
     m_shader->setInt("uSelectedRegion", static_cast<int>(m_selectedRegion));
