@@ -3,7 +3,6 @@
 #include <algorithm>
 
 namespace Spinewise {
-    // (Diny) Fitur Spine Data Contract
     enum class CurvePattern {
         C,
         S
@@ -39,4 +38,4 @@ namespace Spinewise {
         }
     };
 
-} // namespace Spinewise
+}
