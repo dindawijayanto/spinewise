@@ -82,8 +82,11 @@ namespace
             const float secondaryAmp = (params.secondaryCobb / 70.0f) * 0.22f;
 
             auto evalX = [&](float t) -> float {
+                const float lumbarPrimary = params.primaryRegion == Spinewise::Region::Lumbar;
                 const float upperWave = std::sin(glm::pi<float>() * std::clamp((t - 0.36f) / 0.64f, 0.0f, 1.0f));
                 const float lowerWave = std::sin(glm::pi<float>() * std::clamp(t / 0.54f, 0.0f, 1.0f));
+                if (lumbarPrimary)
+                    return dirSign * (secondaryAmp * upperWave - primaryAmp * lowerWave);
                 return dirSign * (primaryAmp * upperWave - secondaryAmp * lowerWave);
                 };
 
