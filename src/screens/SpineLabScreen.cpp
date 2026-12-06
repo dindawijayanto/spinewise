@@ -1,5 +1,10 @@
+#include <glm/common.hpp>
+#include <glm/geometric.hpp>
 #include "screens/SpineLabScreen.h"
-
+#include <tiny_obj_loader.h>
+#include <algorithm>
+#include <limits>
+#include <vector>
 #include "core/App.h"
 #include "render/Lighting.h"
 #include "ui/CommonUI.h"
@@ -86,6 +91,7 @@ void SpineLabScreen::initCubeMesh()
 
 void SpineLabScreen::onEnter(){
     initCubeMesh();
+    initVertebraMesh();
     try
     {
         m_shader = std::make_unique<Shader>(resolveAssetPath("shaders/basic.vert"),
@@ -102,10 +108,181 @@ void SpineLabScreen::onEnter(){
     m_cameraInput.reset();
 }
 
+bool SpineLabScreen::loadVertebraOBJ(const std::string& objPath){
+    tinyobj::ObjReaderConfig readerConfig;
+    readerConfig.triangulate = true;
+    readerConfig.mtl_search_path = "assets/models/";
+
+    tinyobj::ObjReader reader;
+    if (!reader.ParseFromFile(objPath, readerConfig)) {
+        return false;
+    }
+
+    const auto& attrib = reader.GetAttrib();
+    const auto& shapes = reader.GetShapes();
+    if (attrib.vertices.empty() || shapes.empty()) {
+        return false;
+    }
+
+    // Hitung bounding box agar mesh OBJ otomatis dinormalisasi ke ukuran 1x1x1 di pusat (0,0,0)
+    glm::vec3 rawMin(std::numeric_limits<float>::max());
+    glm::vec3 rawMax(std::numeric_limits<float>::lowest());
+    for (size_t i = 0; i + 2 < attrib.vertices.size(); i += 3)
+    {
+        glm::vec3 p(attrib.vertices[i], attrib.vertices[i + 1], attrib.vertices[i + 2]);
+        rawMin = glm::min(rawMin, p);
+        rawMax = glm::max(rawMax, p);
+    }
+
+    const glm::vec3 rawCenter = 0.5f * (rawMin + rawMax);
+    const glm::vec3 rawExtent = rawMax - rawMin;
+    const float maxAxis = std::max({ rawExtent.x, rawExtent.y, rawExtent.z, 0.0001f });
+    const float normScale = 1.0f / maxAxis;
+
+    // Layout interleaved sesuai basic.vert: pos (3 floats) + normal (3 floats)
+    std::vector<float> data;
+    for (const auto& shape : shapes){
+        size_t indexOffset = 0;
+        for (size_t f = 0; f < shape.mesh.num_face_vertices.size(); ++f)
+        {
+            const size_t fv = static_cast<size_t>(shape.mesh.num_face_vertices[f]);
+            if (fv != 3)
+            {
+                indexOffset += fv;
+                continue;
+            }
+
+            glm::vec3 pos[3]{};
+            glm::vec3 norm[3]{};
+            bool hasNormals = true;
+
+            for (size_t v = 0; v < 3; ++v){
+                const tinyobj::index_t idx = shape.mesh.indices[indexOffset + v];
+                const size_t vIdx = static_cast<size_t>(3 * idx.vertex_index);
+                pos[v] = (glm::vec3(attrib.vertices[vIdx], attrib.vertices[vIdx + 1], attrib.vertices[vIdx + 2]) - rawCenter) * normScale;
+
+                if (idx.normal_index >= 0 && static_cast<size_t>(3 * idx.normal_index + 2) < attrib.normals.size()){
+                    const size_t nIdx = static_cast<size_t>(3 * idx.normal_index);
+                    norm[v] = glm::normalize(glm::vec3(attrib.normals[nIdx], attrib.normals[nIdx + 1], attrib.normals[nIdx + 2]));
+                }
+                else
+                {
+                    hasNormals = false;
+                }
+            }
+
+            if (!hasNormals) {
+                const glm::vec3 crossN = glm::cross(pos[1] - pos[0], pos[2] - pos[0]);
+                const glm::vec3 faceN = (glm::length(crossN) > 1e-6f) ? glm::normalize(crossN) : glm::vec3(0.0f, 1.0f, 0.0f);
+                norm[0] = norm[1] = norm[2] = faceN;
+            }
+
+            for (size_t v = 0; v < 3; ++v)
+            {
+                data.push_back(pos[v].x);  data.push_back(pos[v].y);  data.push_back(pos[v].z);
+                data.push_back(norm[v].x); data.push_back(norm[v].y); data.push_back(norm[v].z);
+            }
+            indexOffset += fv;
+        }
+    }
+
+    if (data.empty()) return false;
+
+    m_vertebraVertexCount = static_cast<int>(data.size() / 6);
+
+    glGenVertexArrays(1, &m_vertebraVAO);
+    glGenBuffers(1, &m_vertebraVBO);
+    glBindVertexArray(m_vertebraVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_vertebraVBO);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(data.size() * sizeof(float)), data.data(), GL_STATIC_DRAW);
+
+    constexpr GLsizei stride = 6 * sizeof(float);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(0));
+    glEnableVertexAttribArray(0);
+    glDisableVertexAttribArray(1);
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(3 * sizeof(float)));
+    glEnableVertexAttribArray(2);
+    glBindVertexArray(0);
+
+    return true;
+}
+
+void SpineLabScreen::initFallbackVertebraMesh()
+{
+    // Helper menambah 1 kotak (posisi + normal) ke vector vertices
+    std::vector<float> data;
+    auto addBox = [&data](glm::vec3 center, glm::vec3 half)
+        {
+            const glm::vec3 n[6] = {
+                { 0,0,-1 },{ 0,0,1 },{ -1,0,0 },{ 1,0,0 },{ 0,-1,0 },{ 0,1,0 }
+            };
+            const float raw[6][18] = {
+                { -1,-1,-1,  1, 1,-1,  1,-1,-1,   1, 1,-1, -1,-1,-1, -1, 1,-1 },
+                { -1,-1, 1,  1,-1, 1,  1, 1, 1,   1, 1, 1, -1, 1, 1, -1,-1, 1 },
+                { -1, 1, 1, -1, 1,-1, -1,-1,-1,  -1,-1,-1, -1,-1, 1, -1, 1, 1 },
+                { 1, 1, 1,  1,-1,-1,  1, 1,-1,   1,-1,-1,  1, 1, 1,  1,-1, 1 },
+                { -1,-1,-1,  1,-1,-1,  1,-1, 1,   1,-1, 1, -1,-1, 1, -1,-1,-1 },
+                { -1, 1,-1,  1, 1, 1,  1, 1,-1,   1, 1, 1, -1, 1,-1, -1, 1, 1 }
+            };
+            for (int f = 0; f < 6; ++f)
+            {
+                for (int v = 0; v < 6; ++v)
+                {
+                    data.push_back(center.x + raw[f][v * 3 + 0] * half.x);
+                    data.push_back(center.y + raw[f][v * 3 + 1] * half.y);
+                    data.push_back(center.z + raw[f][v * 3 + 2] * half.z);
+                    data.push_back(n[f].x);
+                    data.push_back(n[f].y);
+                    data.push_back(n[f].z);
+                }
+            }
+        };
+
+    // Bentuk anatomis vertebra: badan tulang + prosesus transversus + prosesus spinosus (belakang)
+    addBox(glm::vec3(0.0f, 0.0f, -0.08f), glm::vec3(0.42f, 0.48f, 0.34f)); // Vertebral body
+    addBox(glm::vec3(0.0f, 0.05f, 0.36f), glm::vec3(0.10f, 0.24f, 0.28f)); // Spinous process
+    addBox(glm::vec3(0.0f, 0.05f, 0.16f), glm::vec3(0.65f, 0.16f, 0.10f)); // Transverse processes
+
+    m_vertebraVertexCount = static_cast<int>(data.size() / 6);
+
+    glGenVertexArrays(1, &m_vertebraVAO);
+    glGenBuffers(1, &m_vertebraVBO);
+    glBindVertexArray(m_vertebraVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_vertebraVBO);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(data.size() * sizeof(float)), data.data(), GL_STATIC_DRAW);
+
+    constexpr GLsizei stride = 6 * sizeof(float);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(0));
+    glEnableVertexAttribArray(0);
+    glDisableVertexAttribArray(1);
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(3 * sizeof(float)));
+    glEnableVertexAttribArray(2);
+    glBindVertexArray(0);
+}
+
+void SpineLabScreen::initVertebraMesh()
+{
+    bool loaded = false;
+    try
+    {
+        loaded = loadVertebraOBJ(resolveAssetPath("assets/models/vertebra.obj"));
+    }
+    catch (const std::exception&)
+    {
+        loaded = false;
+    }
+
+    if (!loaded)
+    {
+        std::cout << "SpineLabScreen: assets/models/vertebra.obj tidak ditemukan, pakai mesh anatomis fallback.\n";
+        initFallbackVertebraMesh();
+    }
+}
+
 void SpineLabScreen::onExit()
 {
-    if (m_cubeVAO) { glDeleteVertexArrays(1, &m_cubeVAO); m_cubeVAO = 0; }
-    if (m_cubeVBO) { glDeleteBuffers(1,     &m_cubeVBO);  m_cubeVBO = 0; }
+    if (m_vertebraVAO) { glDeleteVertexArrays(1, &m_vertebraVAO); m_vertebraVAO = 0; }
+    if (m_vertebraVBO) { glDeleteBuffers(1, &m_vertebraVBO);  m_vertebraVBO = 0; }
 }
 
 void SpineLabScreen::update(float dt)
@@ -130,10 +307,7 @@ void SpineLabScreen::update(float dt)
     m_cameraInput.update(m_app.window(), m_camera);
 }
 
-void SpineLabScreen::renderVertebra(const Spinewise::Vertebra& v, bool useBase,
-                                    const glm::mat4& view, const glm::mat4& proj,
-                                    float alpha)
-{
+void SpineLabScreen::renderVertebra(const Spinewise::Vertebra& v, bool useBase,const glm::mat4& view, const glm::mat4& proj,float alpha){
     glm::mat4 model(1.0f);
     const glm::vec3& pos = useBase ? v.basePosition : v.currentPosition;
     model = glm::translate(model, pos);
@@ -175,7 +349,9 @@ void SpineLabScreen::renderVertebra(const Spinewise::Vertebra& v, bool useBase,
     m_shader->setVec3("uConvexColor", m_highlightParams.convexColor);
     m_shader->setVec3("uConcaveColor", m_highlightParams.concaveColor);
 
-    glDrawArrays(GL_TRIANGLES, 0, 36);
+    glBindVertexArray(m_vertebraVAO);
+    glDrawArrays(GL_TRIANGLES, 0, m_vertebraVertexCount);
+    glBindVertexArray(m_cubeVAO); // Kembalikan ke cubeVAO agar renderSideIndicators tetap aman
 }
 
 void SpineLabScreen::renderSideIndicators(const glm::mat4& view, const glm::mat4& proj)
