@@ -23,11 +23,11 @@ void main()
 {
     vec3 baseColor;
     if (vRegionId == 1)
-        baseColor = vec3(0.18, 0.80, 0.92); 
+        baseColor = vec3(0.95, 0.74, 0.22);
     else if (vRegionId == 2)
-        baseColor = vec3(0.22, 0.84, 0.58); 
+        baseColor = vec3(0.22, 0.84, 0.58);
     else if (vRegionId == 3)
-        baseColor = vec3(0.95, 0.74, 0.22); 
+        baseColor = vec3(0.18, 0.80, 0.92);
     else
         baseColor = uBoneBaseColor;         // Default: natural bone off-white
 
