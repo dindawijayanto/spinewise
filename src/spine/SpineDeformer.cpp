@@ -57,8 +57,12 @@ namespace Spinewise {
             v.startRotation = glm::vec3(0.0f);
             v.targetRotation = glm::vec3(0.0f);
 
-            float sizeY = vertebraSpacing * 0.42f;
-            float sizeXZ = 0.68f - (t * 0.24f);
+            // Keep a clearance between adjacent vertebrae even when the
+            // deformation rotates them by roughly 35 degrees (Cobb 70).
+            // The smaller constant envelope also keeps the OBJ and fallback
+            // meshes from visually overlapping at severe curves.
+            float sizeY = vertebraSpacing * 0.32f;
+            float sizeXZ = 0.46f - (t * 0.12f);
             v.scale = glm::vec3(sizeXZ, sizeY, sizeXZ);
         }
     }
