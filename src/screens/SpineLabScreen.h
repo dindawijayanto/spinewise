@@ -29,7 +29,9 @@ public:
 
 private:
     void initCubeMesh();
-
+    void initVertebraMesh();
+    bool loadVertebraOBJ(const std::string& objPath);
+    void initFallbackVertebraMesh();
     void renderReference(const glm::mat4& view, const glm::mat4& proj, float alpha = 1.0f);
     void renderDeformed(const glm::mat4& view, const glm::mat4& proj, float alpha = 1.0f);
     void renderVertebra(const Spinewise::Vertebra& v, bool useBase,
@@ -50,6 +52,9 @@ private:
 
     unsigned int m_cubeVAO = 0;
     unsigned int m_cubeVBO = 0;
+    unsigned int m_vertebraVAO = 0;
+    unsigned int m_vertebraVBO = 0;
+    int m_vertebraVertexCount = 0;
 
     ComparisonMode m_comparisonMode = ComparisonMode::None;
     float m_overlayAlpha = 0.45f;

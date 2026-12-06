@@ -57,8 +57,8 @@ namespace Spinewise {
             v.startRotation = glm::vec3(0.0f);
             v.targetRotation = glm::vec3(0.0f);
 
-            float sizeY = vertebraSpacing * 0.48f;
-            float sizeXZ = 0.8f - (t * 0.3f);
+            float sizeY = vertebraSpacing * 0.42f;
+            float sizeXZ = 0.68f - (t * 0.24f);
             v.scale = glm::vec3(sizeXZ, sizeY, sizeXZ);
         }
     }
