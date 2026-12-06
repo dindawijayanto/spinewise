@@ -310,11 +310,13 @@ void SpineLabScreen::update(float dt)
 void SpineLabScreen::renderVertebra(const Spinewise::Vertebra& v, bool useBase,const glm::mat4& view, const glm::mat4& proj,float alpha){
     glm::mat4 model(1.0f);
     const glm::vec3& pos = useBase ? v.basePosition : v.currentPosition;
-    const glm::vec3  rot = useBase ? glm::vec3(0.0f) : v.rotationEuler;
     model = glm::translate(model, pos);
-    model = glm::rotate(model, rot.z, glm::vec3(0.0f, 0.0f, 1.0f));
-    model = glm::rotate(model, rot.x, glm::vec3(1.0f, 0.0f, 0.0f));
-    model = glm::rotate(model, rot.y, glm::vec3(0.0f, 1.0f, 0.0f));
+    if (!useBase)
+    {
+        model = glm::rotate(model, v.rotationEuler.z, glm::vec3(0.0f, 0.0f, 1.0f));
+        model = glm::rotate(model, v.rotationEuler.x, glm::vec3(1.0f, 0.0f, 0.0f));
+        model = glm::rotate(model, v.rotationEuler.y, glm::vec3(0.0f, 1.0f, 0.0f));
+    }
     model = glm::scale(model, v.scale);
 
     m_shader->setMat4("uModel",      model);
@@ -322,14 +324,21 @@ void SpineLabScreen::renderVertebra(const Spinewise::Vertebra& v, bool useBase,c
     m_shader->setMat4("uProjection", proj);
     m_shader->setFloat("uAlpha",     alpha);
 
-    const auto& vInfo = (v.id >= 0 && v.id < static_cast<int>(m_highlightState.vertebraHighlights.size()))
+    const auto& vInfo = (!useBase && v.id >= 0 && v.id < static_cast<int>(m_highlightState.vertebraHighlights.size()))
                         ? m_highlightState.vertebraHighlights[v.id]
                         : Spinewise::VertebraHighlightInfo{};
 
-    const bool isDefaultThoracic = (vInfo.type == Spinewise::VertebraHighlightType::None) &&
-                                   !vInfo.isAffected &&
-                                   (v.id >= 5 && v.id <= 16);
-    const glm::vec3 color = isDefaultThoracic ? render::kBoneBaseColor : vInfo.color;
+    glm::vec3 color = render::kBoneBaseColor;
+    if (v.id <= 4)
+        color = Spinewise::kLumbarAnatomicalColor;
+    else if (v.id <= 16)
+        color = render::kBoneBaseColor;
+    else
+        color = Spinewise::kCervicalAnatomicalColor;
+
+    if (!useBase && vInfo.type != Spinewise::VertebraHighlightType::None)
+        color = vInfo.color;
+
     glVertexAttrib3f(1, color.r, color.g, color.b);
 
     const bool enableSide = m_highlightParams.enableSideVisualization && vInfo.isAffected;

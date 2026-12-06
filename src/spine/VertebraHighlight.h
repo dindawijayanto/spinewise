@@ -70,4 +70,7 @@ namespace Spinewise {
         );
     };
 
+    inline const glm::vec3 kLumbarAnatomicalColor{0.18f, 0.80f, 0.92f};
+    inline const glm::vec3 kCervicalAnatomicalColor{0.95f, 0.74f, 0.22f};
+
 } // namespace Spinewise

@@ -73,6 +73,7 @@ void SkeletonExplorerScreen::onEnter()
     m_selectedRegion = SpineRegionId::None;
     m_hoveredRegion = SpineRegionId::None;
     m_wasMouseDown = false;
+    m_pressWasInModel = false;
 
     try
     {
@@ -142,6 +143,8 @@ void SkeletonExplorerScreen::update(float dt)
     if (ImGui::GetIO().WantCaptureMouse)
     {
         m_hoveredRegion = SpineRegionId::None;
+        m_wasMouseDown = false;
+        m_pressWasInModel = false;
         return;
     }
 
@@ -168,14 +171,20 @@ void SkeletonExplorerScreen::update(float dt)
     {
         m_pressX = mouseX;
         m_pressY = mouseY;
+        m_pressWasInModel = (localMouseX >= 0.0 && localMouseX <= viewWinW &&
+                             mouseY >= 0.0 && mouseY <= static_cast<double>(winH) &&
+                             m_hoveredRegion != SpineRegionId::None);
     }
     else if (!mouseDown && m_wasMouseDown)
     {
         const double moveDist = std::hypot(mouseX - m_pressX, mouseY - m_pressY);
-        if (moveDist < 5.0 && m_hoveredRegion != SpineRegionId::None)
+        const bool releasedInModel = (localMouseX >= 0.0 && localMouseX <= viewWinW &&
+                                      mouseY >= 0.0 && mouseY <= static_cast<double>(winH));
+        if (m_pressWasInModel && releasedInModel && moveDist < 5.0 && m_hoveredRegion != SpineRegionId::None)
         {
             m_selectedRegion = m_hoveredRegion;
         }
+        m_pressWasInModel = false;
     }
     m_wasMouseDown = mouseDown;
 }

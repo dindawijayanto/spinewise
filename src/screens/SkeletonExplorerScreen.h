@@ -96,6 +96,7 @@ private:
     SpineRegionId m_selectedRegion = SpineRegionId::None;
 
     bool m_wasMouseDown = false;
+    bool m_pressWasInModel = false;
     double m_pressX = 0.0;
     double m_pressY = 0.0;
 };

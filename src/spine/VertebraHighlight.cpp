@@ -37,11 +37,11 @@ namespace Spinewise {
 
             // Default base color matching SpineLabScreen (Lumbar cyan, Thoracic bone white, Cervical amber)
             if (vertebrae[i].id <= 4)
-                state.vertebraHighlights[i].color = glm::vec3(0.2f, 0.8f, 0.9f);
+                state.vertebraHighlights[i].color = kLumbarAnatomicalColor;
             else if (vertebrae[i].id <= 16)
                 state.vertebraHighlights[i].color = glm::vec3(0.9f, 0.9f, 0.95f);
             else
-                state.vertebraHighlights[i].color = glm::vec3(1.0f, 0.7f, 0.4f);
+                state.vertebraHighlights[i].color = kCervicalAnatomicalColor;
         }
 
         // 1. Placeholder / manual testing mode
@@ -79,60 +79,53 @@ namespace Spinewise {
         state.primaryConcaveDirection = (params.primaryDirection == Direction::Right)
             ? Direction::Left : Direction::Right;
 
-        if (!params.isScoliosis() && params.primaryCobb <= 0.001f) {
+        const bool primaryActive = params.primaryCobb > 0.001f;
+        const bool secondaryActive = params.pattern == CurvePattern::S && params.secondaryCobb > 0.001f;
+
+        if (!primaryActive && !secondaryActive) {
             state.affectedRangeText = "Tidak Ada Kurva Skoliosis";
             return state;
         }
 
         // Determine affected range for Primary Curve
-        int pStart = 5, pEnd = 16;
-        if (params.primaryRegion == Region::Lumbar) { pStart = 0; pEnd = 4; }
-        else if (params.primaryRegion == Region::Thoracic) { pStart = 5; pEnd = 16; }
-        else if (params.primaryRegion == Region::Thoracolumbar) { pStart = 2; pEnd = 11; }
+        const VertebraRange primaryRange = primaryCurveRange(params.primaryRegion);
+        const int pStart = primaryRange.start;
+        const int pEnd = primaryRange.end;
 
-        for (int i = pStart; i <= pEnd; ++i) {
-            if (i >= 0 && i < static_cast<int>(count)) {
-                state.vertebraHighlights[i].isAffected = true;
-                state.vertebraHighlights[i].type = VertebraHighlightType::Affected;
-            }
-        }
-
-        // Threshold minimum untuk membedakan deformasi aktif dari zero-displacement
-        constexpr float kMinDisplacementThreshold = 1e-4f;
-
-        // Determine Primary Apex (highest curve displacement in target position)
-        float maxDisplacement = kMinDisplacementThreshold;
-        int primaryApex = -1;
-        for (int i = pStart; i <= pEnd; ++i) {
-            if (i >= 0 && i < static_cast<int>(count)) {
-                float disp = std::abs(vertebrae[i].targetPosition.x - vertebrae[i].basePosition.x);
-                if (disp > maxDisplacement) {
-                    maxDisplacement = disp;
-                    primaryApex = i;
+        if (primaryActive) {
+            for (int i = pStart; i <= pEnd; ++i) {
+                if (i >= 0 && i < static_cast<int>(count)) {
+                    state.vertebraHighlights[i].isAffected = true;
+                    state.vertebraHighlights[i].type = VertebraHighlightType::Affected;
                 }
             }
-        }
-        if (primaryApex == -1 && pStart <= pEnd) {
-            primaryApex = (pStart + pEnd) / 2; // Midpoint fallback saat zero displacement
-        }
 
-        if (primaryApex >= 0 && primaryApex < static_cast<int>(count)) {
-            state.primaryApexId = primaryApex;
-            state.primaryApexName = vertebrae[primaryApex].name;
-            state.vertebraHighlights[primaryApex].isApex = true;
-            state.vertebraHighlights[primaryApex].type = VertebraHighlightType::Apex;
+            constexpr float kMinDisplacementThreshold = 1e-4f;
+            float maxDisplacement = kMinDisplacementThreshold;
+            int primaryApex = -1;
+            for (int i = pStart; i <= pEnd; ++i) {
+                if (i >= 0 && i < static_cast<int>(count)) {
+                    float disp = std::abs(vertebrae[i].targetPosition.x - vertebrae[i].basePosition.x);
+                    if (disp > maxDisplacement) {
+                        maxDisplacement = disp;
+                        primaryApex = i;
+                    }
+                }
+            }
+
+            if (primaryApex >= 0 && primaryApex < static_cast<int>(count)) {
+                state.primaryApexId = primaryApex;
+                state.primaryApexName = vertebrae[primaryApex].name;
+                state.vertebraHighlights[primaryApex].isApex = true;
+                state.vertebraHighlights[primaryApex].type = VertebraHighlightType::Apex;
+            }
         }
 
         // Secondary curve handling for S-shaped pattern (menjamin tidak ada overlap dengan primary region)
         if (params.pattern == CurvePattern::S && params.secondaryCobb > 0.001f) {
-            int sStart = 0, sEnd = 4;
-            if (params.primaryRegion == Region::Lumbar) {
-                sStart = 5; sEnd = 16;
-            } else if (params.primaryRegion == Region::Thoracolumbar) {
-                sStart = 12; sEnd = 16; // Upper Thoracic (disjoint dari Thoracolumbar 2..11)
-            } else {
-                sStart = 0; sEnd = 4;   // Lumbar (disjoint dari Thoracic 5..16)
-            }
+            const VertebraRange secondaryRange = secondaryCurveRange(params.primaryRegion);
+            const int sStart = secondaryRange.start;
+            const int sEnd = secondaryRange.end;
 
             for (int i = sStart; i <= sEnd; ++i) {
                 if (i >= 0 && i < static_cast<int>(count)) {
@@ -143,6 +136,7 @@ namespace Spinewise {
                 }
             }
 
+            constexpr float kMinDisplacementThreshold = 1e-4f;
             float maxSDisp = kMinDisplacementThreshold;
             int secondaryApex = -1;
             for (int i = sStart; i <= sEnd; ++i) {
@@ -153,9 +147,6 @@ namespace Spinewise {
                         secondaryApex = i;
                     }
                 }
-            }
-            if (secondaryApex == -1 && sStart <= sEnd) {
-                secondaryApex = (sStart + sEnd) / 2;
             }
 
             if (secondaryApex >= 0 && secondaryApex < static_cast<int>(count)) {
@@ -177,8 +168,13 @@ namespace Spinewise {
         }
 
         // Format affected range text
-        if (pStart < static_cast<int>(count) && pEnd < static_cast<int>(count)) {
-            state.affectedRangeText = vertebrae[pEnd].name + " - " + vertebrae[pStart].name;
+        if (primaryActive) {
+            if (pStart < static_cast<int>(count) && pEnd < static_cast<int>(count)) {
+                state.affectedRangeText = vertebrae[pEnd].name + " - " + vertebrae[pStart].name;
+            }
+        } else if (secondaryActive) {
+            const VertebraRange secondaryRange = secondaryCurveRange(params.primaryRegion);
+            state.affectedRangeText = vertebrae[secondaryRange.end].name + " - " + vertebrae[secondaryRange.start].name;
         }
 
         return state;
