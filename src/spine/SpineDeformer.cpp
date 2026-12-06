@@ -100,10 +100,9 @@ namespace Spinewise {
     void SpineDeformer::calculateCDeformation(const SpineParams& params) {
         if (params.primaryCobb <= 0.001f) return;
 
-        int startIdx = 5, endIdx = 16;
-        if (params.primaryRegion == Region::Lumbar) { startIdx = 0; endIdx = 4; }
-        else if (params.primaryRegion == Region::Thoracic) { startIdx = 5; endIdx = 16; }
-        else if (params.primaryRegion == Region::Thoracolumbar) { startIdx = 2; endIdx = 11; }
+        const VertebraRange range = primaryCurveRange(params.primaryRegion);
+        const int startIdx = range.start;
+        const int endIdx = range.end;
 
         float yLower = m_vertebrae[startIdx].basePosition.y;
         float yUpper = m_vertebrae[endIdx].basePosition.y;
@@ -128,13 +127,13 @@ namespace Spinewise {
     void SpineDeformer::calculateSDeformation(const SpineParams& params) {
         const float PI = 3.14159265359f;
 
-        int pStart = 5, pEnd = 16;
-        int sStart = 0, sEnd = 4;
+        const VertebraRange primaryRange = primaryCurveRange(params.primaryRegion);
+        const VertebraRange secondaryRange = secondaryCurveRange(params.primaryRegion);
+        const int pStart = primaryRange.start;
+        const int pEnd = primaryRange.end;
 
-        if (params.primaryRegion == Region::Lumbar) {
-            pStart = 0; pEnd = 4;
-            sStart = 5; sEnd = 16;
-        }
+        int sStart = secondaryRange.start;
+        int sEnd = secondaryRange.end;
 
         float s1 = (params.primaryDirection == Direction::Right) ? -1.0f : 1.0f;
         float s2 = -s1;
@@ -158,17 +157,14 @@ namespace Spinewise {
         }
 
         if (params.pattern == CurvePattern::S && params.secondaryCobb > 0.001f) {
-            int sStart_idx = 0, sEnd_idx = 4;
-            if (params.primaryRegion == Region::Lumbar) { sStart_idx = 5; sEnd_idx = 16; }
-
-            float yLower = m_vertebrae[sStart_idx].basePosition.y;
-            float yUpper = m_vertebrae[sEnd_idx].basePosition.y;
+            float yLower = m_vertebrae[sStart].basePosition.y;
+            float yUpper = m_vertebrae[sEnd].basePosition.y;
             float L2 = std::abs(yUpper - yLower);
             if (L2 > 0.001f) {
                 float theta2 = params.secondaryCobb * (PI / 180.0f);
                 float A2 = (L2 / PI) * std::tan(theta2 / 2.0f);
 
-                for (int i = sStart_idx; i <= sEnd_idx; ++i) {
+                for (int i = sStart; i <= sEnd; ++i) {
                     Vertebra& v = m_vertebrae[i];
                     float t = std::clamp((v.basePosition.y - yLower) / L2, 0.0f, 1.0f);
                     v.targetPosition.x = v.basePosition.x + (s2 * A2 * std::sin(PI * t));
