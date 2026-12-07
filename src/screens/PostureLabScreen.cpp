@@ -43,7 +43,8 @@ namespace
         model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
         modelMatrix = model;
     }
-   void evaluateSpineCurve(const Spinewise::SpineParams& params, float u, float& outOffsetX, float& outTiltRad)
+
+    void evaluateSpineCurve(const Spinewise::SpineParams& params, float u, float& outOffsetX, float& outTiltRad)
     {
         const float dirSign = (params.primaryDirection == Spinewise::Direction::Right) ? -1.0f : 1.0f;
         const float primaryAmp = (params.primaryCobb / 70.0f) * 0.28f;
@@ -80,13 +81,20 @@ namespace
         else
         {
             const float secondaryAmp = (params.secondaryCobb / 70.0f) * 0.22f;
+            const bool lowerIsPrimary = (params.primaryRegion == Spinewise::Region::Lumbar ||
+                params.primaryRegion == Spinewise::Region::Thoracolumbar);
 
             auto evalX = [&](float t) -> float {
-                const float lumbarPrimary = params.primaryRegion == Spinewise::Region::Lumbar;
                 const float upperWave = std::sin(glm::pi<float>() * std::clamp((t - 0.36f) / 0.64f, 0.0f, 1.0f));
                 const float lowerWave = std::sin(glm::pi<float>() * std::clamp(t / 0.54f, 0.0f, 1.0f));
-                if (lumbarPrimary)
-                    return dirSign * (secondaryAmp * upperWave - primaryAmp * lowerWave);
+                if (lowerIsPrimary)
+                {
+                    // Kurva utama (+dirSign * primaryAmp) di bawah (Lumbar/Thoracolumbar),
+                    // kurva kompensasi berlawanan arah (-dirSign * secondaryAmp) di atas (Thoracic).
+                    return dirSign * (primaryAmp * lowerWave - secondaryAmp * upperWave);
+                }
+                // Kurva utama (+dirSign * primaryAmp) di atas (Thoracic),
+                // kurva kompensasi berlawanan arah (-dirSign * secondaryAmp) di bawah (Lumbar).
                 return dirSign * (primaryAmp * upperWave - secondaryAmp * lowerWave);
                 };
 
@@ -231,15 +239,21 @@ void PostureLabScreen::update(float dt)
     m_activeParams.clampValues();
 
     const int patInt = static_cast<int>(m_activeParams.pattern);
+    const int regInt = static_cast<int>(m_activeParams.primaryRegion);
+    const int dirInt = static_cast<int>(m_activeParams.primaryDirection);
     if (m_isLoaded &&
         (std::abs(m_activeParams.primaryCobb - m_lastEvaluatedPrimary) > 0.01f ||
             std::abs(m_activeParams.secondaryCobb - m_lastEvaluatedSecondary) > 0.01f ||
-            patInt != m_lastEvaluatedPattern))
+            patInt != m_lastEvaluatedPattern ||
+            regInt != m_lastEvaluatedRegion ||
+            dirInt != m_lastEvaluatedDirection))
     {
         updateDeformedMesh(m_activeParams);
         m_lastEvaluatedPrimary = m_activeParams.primaryCobb;
         m_lastEvaluatedSecondary = m_activeParams.secondaryCobb;
         m_lastEvaluatedPattern = patInt;
+        m_lastEvaluatedRegion = regInt;
+        m_lastEvaluatedDirection = dirInt;
     }
 }
 
@@ -404,7 +418,7 @@ void PostureLabScreen::drawUI()
 
     ImGui::Spacing();
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::SliderFloat("Kecepatan", &m_playbackSpeed, 0.25f, 2.5f, "%.2fx");
+    ImGui::SliderFloat("##speed", &m_playbackSpeed, 0.25f, 2.5f, "%.2fx");
     ImGui::Checkbox("Loop Animasi", &m_loop);
     if (ImGui::Checkbox("Tampilkan Lengan & Tungkai", &m_showLimbs))
     {
