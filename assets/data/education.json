@@ -1,0 +1,78 @@
+{
+  "disclaimer": "Visualisasi ini disusun untuk tujuan edukasi konsep anatomi dan biomekanika tulang belakang, bukan merupakan alat diagnosis, skrining klinis, maupun panduan terapi medis.",
+  "regions": [
+    {
+      "id": "cervical",
+      "name": "Cervical Spine",
+      "vertebrae": "C1 - C7 (7 Ruas Leher)",
+      "summary": "Bagian paling atas tulang belakang di area leher. Menopang berat kepala, melindungi sumsum tulang belakang atas, dan memungkinkan gerakan rotasi serta anggukan dengan kelengkungan alami lordosis.",
+      "biomechanics": "Dalam kondisi skoliosis, regio cervical melakukan penyesuaian kompensatoris (righting reflex) agar pandangan mata dan posisi kepala tetap sejajar horizontal."
+    },
+    {
+      "id": "thoracic",
+      "name": "Thoracic Spine",
+      "vertebrae": "T1 - T12 (12 Ruas Punggung Atas)",
+      "summary": "Segmen terpanjang di punggung atas hingga tengah yang bersendi langsung dengan tulang rusuk (rib cage). Regio ini memiliki kelengkungan alami kifosis.",
+      "biomechanics": "Merupakan lokasi tersering kurva utama skoliosis struktural. Deformasi pada segmen ini memengaruhi kesimetrisan bahu, tulang belikat (scapula), dan sangkar dada."
+    },
+    {
+      "id": "lumbar",
+      "name": "Lumbar Spine",
+      "vertebrae": "L1 - L5 (5 Ruas Punggung Bawah)",
+      "summary": "Terletak di punggung bawah di atas tulang kelangkang (sacrum). Memiliki badan ruas paling besar dan tebal karena menopang sebagian besar beban tubuh bagian atas.",
+      "biomechanics": "Kelengkungan pada regio lumbar berkaitan erat dengan kemiringan panggul (pelvic obliquity) serta distribusi beban ke tungkai bawah."
+    }
+  ],
+  "patterns": [
+    {
+      "id": "C",
+      "title": "Kurva C (Single Curve)",
+      "description": "Tulang belakang melengkung ke satu sisi menyerupai huruf C. Umumnya melibatkan satu segmen utama (thoracic, thoracolumbar, atau lumbar) yang menyebabkan asimetri ketinggian bahu atau pinggul."
+    },
+    {
+      "id": "S",
+      "title": "Kurva S (Double Curve)",
+      "description": "Terdiri atas kurva utama (primary) dan kurva sekunder (kompensatoris) ke arah berlawanan menyerupai huruf S. Tubuh membentuk kurva kedua untuk mempertahankan pusat gravitasi kepala tetap berada di atas panggul."
+    }
+  ],
+  "cobbCategories": [
+    {
+      "range": "< 10 deg",
+      "label": "Variasi Postural Normal",
+      "note": "Deviasi lateral minimal di bawah ambang klinis skoliosis (10 derajat)."
+    },
+    {
+      "range": "10 - 24 deg",
+      "label": "Kurva Ringan (Mild)",
+      "note": "Kelengkungan mulai teramati secara radiografis; umumnya dipantau secara berkala."
+    },
+    {
+      "range": "25 - 40 deg",
+      "label": "Kurva Sedang (Moderate)",
+      "note": "Asimetri batang tubuh, bahu, atau pinggul mulai tampak lebih jelas secara visual."
+    },
+    {
+      "range": "> 40 deg",
+      "label": "Kurva Berat (Severe)",
+      "note": "Deviasi struktural signifikan yang berdampak nyata pada keseimbangan bahu, pelvis, dan rongga thorax."
+    }
+  ],
+  "references": [
+    {
+      "title": "2016 SOSORT Guidelines: Orthopaedic and Rehabilitation Treatment of Idiopathic Scoliosis During Growth",
+      "source": "Negrini et al., Scoliosis and Spinal Disorders (2018)"
+    },
+    {
+      "title": "Scoliosis Research Society (SRS) - Terminology & Cobb Angle Measurement Standards",
+      "source": "Scoliosis Research Society (srs.org)"
+    },
+    {
+      "title": "Gray's Anatomy: The Anatomical Basis of Clinical Practice (Vertebral Column)",
+      "source": "Standring, S. (Elsevier)"
+    },
+    {
+      "title": "Z-Anatomy & BodyParts3D Open-Source 3D Human Anatomy Dataset",
+      "source": "Database Center for Life Science (DBCLS) - CC BY-SA"
+    }
+  ]
+}
