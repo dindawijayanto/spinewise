@@ -20,7 +20,7 @@
 
 namespace
 {
-    constexpr float kSidePanelRatio = 0.34f; 
+    constexpr float kSidePanelRatio = 0.34f;
     struct SkeletonVertex
     {
         glm::vec3 pos;
@@ -54,7 +54,7 @@ namespace
         model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
         modelMatrix = model;
     }
-} 
+}
 
 SkeletonExplorerScreen::SkeletonExplorerScreen(App& app)
     : Screen(app)
@@ -140,14 +140,6 @@ void SkeletonExplorerScreen::update(float dt)
     m_camera.setAspectRatio(static_cast<float>(viewFbW) / static_cast<float>(fbH));
     m_cameraInput.update(win, m_camera);
 
-    if (ImGui::GetIO().WantCaptureMouse)
-    {
-        m_hoveredRegion = SpineRegionId::None;
-        m_wasMouseDown = false;
-        m_pressWasInModel = false;
-        return;
-    }
-
     int winW = 0, winH = 0;
     glfwGetWindowSize(win, &winW, &winH);
     double mouseX = 0.0, mouseY = 0.0;
@@ -157,13 +149,18 @@ void SkeletonExplorerScreen::update(float dt)
     const double viewWinW = std::max(1.0, static_cast<double>(winW) - panelWinW);
     const double localMouseX = mouseX - panelWinW;
 
-    if (localMouseX < 0.0 || localMouseX > viewWinW || mouseY < 0.0 || mouseY > static_cast<double>(winH))
+    const bool uiCapturesMouse = ImGui::GetIO().WantCaptureMouse;
+    const bool cursorInViewport = !uiCapturesMouse &&
+        (localMouseX >= 0.0 && localMouseX <= viewWinW &&
+            mouseY >= 0.0 && mouseY <= static_cast<double>(winH));
+
+    if (cursorInViewport)
     {
-        m_hoveredRegion = SpineRegionId::None;
+        m_hoveredRegion = pickRegion(localMouseX, mouseY, static_cast<int>(viewWinW), winH);
     }
     else
     {
-        m_hoveredRegion = pickRegion(localMouseX, mouseY, static_cast<int>(viewWinW), winH);
+        m_hoveredRegion = SpineRegionId::None;
     }
 
     const bool mouseDown = (glfwGetMouseButton(win, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
@@ -171,16 +168,19 @@ void SkeletonExplorerScreen::update(float dt)
     {
         m_pressX = mouseX;
         m_pressY = mouseY;
-        m_pressWasInModel = (localMouseX >= 0.0 && localMouseX <= viewWinW &&
-                             mouseY >= 0.0 && mouseY <= static_cast<double>(winH) &&
-                             m_hoveredRegion != SpineRegionId::None);
+        m_pressWasInModel = cursorInViewport && (m_hoveredRegion != SpineRegionId::None);
+    }
+    else if (mouseDown && m_wasMouseDown)
+    {
+        if (!cursorInViewport)
+        {
+            m_pressWasInModel = false;
+        }
     }
     else if (!mouseDown && m_wasMouseDown)
     {
         const double moveDist = std::hypot(mouseX - m_pressX, mouseY - m_pressY);
-        const bool releasedInModel = (localMouseX >= 0.0 && localMouseX <= viewWinW &&
-                                      mouseY >= 0.0 && mouseY <= static_cast<double>(winH));
-        if (m_pressWasInModel && releasedInModel && moveDist < 5.0 && m_hoveredRegion != SpineRegionId::None)
+        if (m_pressWasInModel && cursorInViewport && moveDist < 5.0 && m_hoveredRegion != SpineRegionId::None)
         {
             m_selectedRegion = m_hoveredRegion;
         }
@@ -535,14 +535,13 @@ void SkeletonExplorerScreen::destroySkeletonBuffers()
 void SkeletonExplorerScreen::setupRegionBounds()
 {
     m_regions[0] = {
-        SpineRegionId::Cervical,
-        "Cervical Spine",
-        "C1 - C7 (7 Ruas Leher)",
-        "Bagian paling atas tulang belakang di area leher. Mendukung berat kepala, "
-        "melindungi sumsum tulang belakang atas, dan memungkinkan gerakan rotasi serta "
-        "anggukan kepala dengan kelengkungan alami lordosis.",
-        glm::vec3(m_spineCenterXZ.x - m_spineRadiusXZ, m_cervicalMinY, m_spineCenterXZ.y - m_spineRadiusXZ),
-        glm::vec3(m_spineCenterXZ.x + m_spineRadiusXZ, m_cervicalMaxY, m_spineCenterXZ.y + m_spineRadiusXZ) };
+        SpineRegionId::Lumbar,
+        "Lumbar Spine",
+        "L1 - L5 (5 Ruas Punggung Bawah)",
+        "Terletak di punggung bagian bawah di atas panggul (sacrum). Memiliki ukuran ruas "
+        "paling besar dan tebal karena menopang sebagian besar beban tubuh bagian atas.",
+        glm::vec3(m_spineCenterXZ.x - m_spineRadiusXZ, m_lumbarMinY, m_spineCenterXZ.y - m_spineRadiusXZ),
+        glm::vec3(m_spineCenterXZ.x + m_spineRadiusXZ, m_lumbarMaxY, m_spineCenterXZ.y + m_spineRadiusXZ) };
 
     m_regions[1] = {
         SpineRegionId::Thoracic,
@@ -555,13 +554,14 @@ void SkeletonExplorerScreen::setupRegionBounds()
         glm::vec3(m_spineCenterXZ.x + m_spineRadiusXZ, m_thoracicMaxY, m_spineCenterXZ.y + m_spineRadiusXZ) };
 
     m_regions[2] = {
-        SpineRegionId::Lumbar,
-        "Lumbar Spine",
-        "L1 - L5 (5 Ruas Punggung Bawah)",
-        "Terletak di punggung bagian bawah di atas panggul (sacrum). Memiliki ukuran ruas "
-        "paling besar dan tebal karena menopang sebagian besar beban tubuh bagian atas.",
-        glm::vec3(m_spineCenterXZ.x - m_spineRadiusXZ, m_lumbarMinY, m_spineCenterXZ.y - m_spineRadiusXZ),
-        glm::vec3(m_spineCenterXZ.x + m_spineRadiusXZ, m_lumbarMaxY, m_spineCenterXZ.y + m_spineRadiusXZ) };
+        SpineRegionId::Cervical,
+        "Cervical Spine",
+        "C1 - C7 (7 Ruas Leher)",
+        "Bagian paling atas tulang belakang di area leher. Mendukung berat kepala, "
+        "melindungi sumsum tulang belakang atas, dan memungkinkan gerakan rotasi serta "
+        "anggukan kepala dengan kelengkungan alami lordosis.",
+        glm::vec3(m_spineCenterXZ.x - m_spineRadiusXZ, m_cervicalMinY, m_spineCenterXZ.y - m_spineRadiusXZ),
+        glm::vec3(m_spineCenterXZ.x + m_spineRadiusXZ, m_cervicalMaxY, m_spineCenterXZ.y + m_spineRadiusXZ) };
 }
 
 SpineRegionId SkeletonExplorerScreen::pickRegion(double mouseX, double mouseY,

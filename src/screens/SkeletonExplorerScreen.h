@@ -18,9 +18,9 @@ class Shader;
 enum class SpineRegionId : int
 {
     None = 0,
-    Cervical = 1,
+    Lumbar = 1,
     Thoracic = 2,
-    Lumbar = 3
+    Cervical = 3
 };
 
 struct SpineRegionInfo
@@ -72,13 +72,13 @@ private:
     bool m_isLoaded = false;
 
     std::unique_ptr<Shader> m_shader;
-    std::string m_loadError; // ditampilkan di UI kalau shader / OBJ gagal dimuat
+    std::string m_loadError;
     OrbitCamera m_camera;
     OrbitCameraInput m_cameraInput;
 
     glm::mat4 m_modelMatrix{ 1.0f };
 
-    // Rentang Y terkalibrasi untuk Skeletons.obj (skala [-1.8, +1.8])
+    // Rentang Z (koordinat lokal OBJ) untuk Skeletons.obj
     float m_cervicalMinY = 1.05f;
     float m_cervicalMaxY = 1.35f;
 

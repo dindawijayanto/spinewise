@@ -119,6 +119,8 @@ private:
     float m_lastEvaluatedPrimary = -1.0f;
     float m_lastEvaluatedSecondary = -1.0f;
     int m_lastEvaluatedPattern = -1;
+    int m_lastEvaluatedRegion = -1;
+    int m_lastEvaluatedDirection = -1;
 
     // Telemetri biomekanika frame aktif
     Spinewise::SpineParams m_activeParams{};
