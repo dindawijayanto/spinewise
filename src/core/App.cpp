@@ -4,6 +4,7 @@
 #include "screens/PostureLabScreen.h"
 #include "screens/SkeletonExplorerScreen.h"
 #include "screens/SpineLabScreen.h"
+#include "screens/AboutScreen.h"
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
@@ -26,7 +27,7 @@ void glfwErrorCallback(int code, const char* description)
 {
     std::fprintf(stderr, "[GLFW] error %d: %s\n", code, description);
 }
-} // namespace
+} 
 
 App::App() = default;
 
@@ -44,14 +45,18 @@ bool App::init()
         return false;
     }
 
-    // OpenGL 3.3 Core Profile
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-    glfwWindowHint(GLFW_SAMPLES, 4); // MSAA
+    glfwWindowHint(GLFW_SAMPLES, 4);
 
     m_window = glfwCreateWindow(kWindowWidth, kWindowHeight, kWindowTitle, nullptr, nullptr);
+    if (!m_window)
+    {
+        glfwWindowHint(GLFW_SAMPLES, 0);
+        m_window = glfwCreateWindow(kWindowWidth, kWindowHeight, kWindowTitle, nullptr, nullptr);
+    }
     if (!m_window)
     {
         std::fprintf(stderr, "Gagal membuat window. Pastikan GPU mendukung OpenGL 3.3.\n");
@@ -66,29 +71,37 @@ bool App::init()
         std::fprintf(stderr, "Gagal memuat fungsi OpenGL (GLAD)\n");
         return false;
     }
-    std::printf("OpenGL %s | %s\n",
+
+    int samples = 0;
+    glGetIntegerv(GL_SAMPLES, &samples);
+    if (samples > 0)
+    {
+        glEnable(GL_MULTISAMPLE);
+    }
+
+    std::printf("OpenGL %s | %s | MSAA %dx\n",
                 reinterpret_cast<const char*>(glGetString(GL_VERSION)),
-                reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+                reinterpret_cast<const char*>(glGetString(GL_RENDERER)),
+                samples);
 
     glEnable(GL_DEPTH_TEST);
-    glEnable(GL_MULTISAMPLE);
 
-    // Dear ImGui
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.IniFilename = nullptr; // jangan tulis imgui.ini di samping .exe
+    io.IniFilename = nullptr;
     ImGui::StyleColorsDark();
     ImGui_ImplGlfw_InitForOpenGL(m_window, true);
     ImGui_ImplOpenGL3_Init(kGlslVersion);
 
-    // Screen
+    m_education = Spinewise::loadEducationContent();
+
     m_screens[static_cast<size_t>(ScreenId::Menu)] = std::make_unique<MenuScreen>(*this);
     m_screens[static_cast<size_t>(ScreenId::SkeletonExplorer)] = std::make_unique<SkeletonExplorerScreen>(*this);
     m_screens[static_cast<size_t>(ScreenId::SpineLab)] = std::make_unique<SpineLabScreen>(*this);
     m_screens[static_cast<size_t>(ScreenId::PostureLab)] = std::make_unique<PostureLabScreen>(*this);
-
+    m_screens[static_cast<size_t>(ScreenId::About)] = std::make_unique<AboutScreen>(*this);
     switchTo(ScreenId::Menu);
     return true;
 }
@@ -108,12 +121,10 @@ int App::run()
         glfwPollEvents();
         applyPendingScreen();
 
-        // Jangan render saat window di-minimize (framebuffer 0x0)
         glfwGetFramebufferSize(m_window, &m_fbWidth, &m_fbHeight);
         if (m_fbWidth == 0 || m_fbHeight == 0)
         {
             glfwWaitEvents();
-            // Reset waktu supaya dt frame berikutnya tidak berisi seluruh durasi minimize
             lastTime = glfwGetTime();
             continue;
         }
@@ -129,6 +140,8 @@ int App::run()
         glViewport(0, 0, m_fbWidth, m_fbHeight);
         glClearColor(0.10f, 0.11f, 0.13f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        m_spine.update(dt);
 
         if (m_current)
         {
@@ -159,6 +172,11 @@ void App::quit()
         glfwSetWindowShouldClose(m_window, GLFW_TRUE);
 }
 
+ImGuiContext* App::imguiContext() const
+{
+    return ImGui::GetCurrentContext();
+}
+
 void App::applyPendingScreen()
 {
     if (!m_hasPending)
@@ -186,7 +204,6 @@ void App::shutdown()
         m_current->onExit();
         m_current = nullptr;
     }
-    // Screen bisa memegang resource OpenGL, hapus sebelum context dihancurkan
     for (auto& screen : m_screens)
         screen.reset();
 

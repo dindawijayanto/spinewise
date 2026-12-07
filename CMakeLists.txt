@@ -5,15 +5,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Default Release untuk generator single-config (Ninja, MinGW/Unix Makefiles).
-# Generator ini MENGABAIKAN `cmake --build build --config Release`, jadi build type
-# harus ditentukan saat configure. Untuk debugging: cmake -B build -DCMAKE_BUILD_TYPE=Debug
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 message(STATUS "Spinewise build type: ${CMAKE_BUILD_TYPE}${CMAKE_CONFIGURATION_TYPES}")
 
-# Runtime statis supaya .exe jalan di laptop lain tanpa install apa pun
 if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
@@ -41,6 +37,10 @@ target_include_directories(glm INTERFACE external/glm)
 add_library(tinyobjloader INTERFACE)
 target_include_directories(tinyobjloader INTERFACE external/tinyobjloader)
 
+# nlohmann/json (header-only)
+add_library(nlohmann_json INTERFACE)
+target_include_directories(nlohmann_json INTERFACE external)
+
 # Dear ImGui + backend GLFW/OpenGL3
 add_library(imgui STATIC
     external/imgui/imgui.cpp
@@ -64,7 +64,7 @@ file(GLOB_RECURSE SPINEWISE_SOURCES CONFIGURE_DEPENDS
 
 add_executable(Spinewise ${SPINEWISE_SOURCES})
 target_include_directories(Spinewise PRIVATE src)
-target_link_libraries(Spinewise PRIVATE glfw glad glm imgui tinyobjloader)
+target_link_libraries(Spinewise PRIVATE glfw glad glm imgui tinyobjloader nlohmann_json)
 target_compile_definitions(Spinewise PRIVATE GLFW_INCLUDE_NONE)
 
 if(MSVC)

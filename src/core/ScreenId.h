@@ -7,5 +7,6 @@ enum class ScreenId
     SkeletonExplorer,
     SpineLab,
     PostureLab,
+    About,
     Count
 };

@@ -4,6 +4,34 @@
 
 #include <imgui.h>
 
+namespace
+{
+const char* patternLabel(Spinewise::CurvePattern p)
+{
+    return p == Spinewise::CurvePattern::C ? "C-shaped" : "S-shaped";
+}
+
+const char* regionLabel(Spinewise::Region r)
+{
+    switch (r)
+    {
+    case Spinewise::Region::Thoracic:      return "Thoracic";
+    case Spinewise::Region::Thoracolumbar: return "Thoracolumbar";
+    case Spinewise::Region::Lumbar:        return "Lumbar";
+    }
+    return "-";
+}
+
+// Tombol menu besar + deskripsi singkat di bawahnya
+bool menuEntry(const char* label, const char* description)
+{
+    const bool clicked = ImGui::Button(label, ImVec2(-1.0f, 40.0f));
+    ImGui::TextDisabled("%s", description);
+    ImGui::Spacing();
+    return clicked;
+}
+} // namespace
+
 void MenuScreen::drawUI()
 {
     const ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -19,22 +47,45 @@ void MenuScreen::drawUI()
         ImGui::Separator();
         ImGui::Spacing();
 
-        const ImVec2 buttonSize(-1.0f, 40.0f);
-        if (ImGui::Button("Skeleton Explorer", buttonSize))
+        if (menuEntry("Skeleton Explorer", "Lihat letak tulang belakang di kerangka tubuh."))
             m_app.switchTo(ScreenId::SkeletonExplorer);
-        if (ImGui::Button("Spine Lab", buttonSize))
+        if (menuEntry("Spine Lab", "Atur pola, region, arah, dan Cobb angle kurva."))
             m_app.switchTo(ScreenId::SpineLab);
-        if (ImGui::Button("Posture Lab", buttonSize))
+        if (menuEntry("Posture Lab", "Animasi pengaruh kurva ke bahu dan pelvis."))
             m_app.switchTo(ScreenId::PostureLab);
 
+        // Parameter aktif dari SpineController (dipakai bersama Spine Lab & Posture Lab)
+        ImGui::SeparatorText("Parameter aktif");
+        const Spinewise::SpineParams& p = m_app.spine().params();
+        if (p.primaryCobb <= 0.0f && !(p.pattern == Spinewise::CurvePattern::S && p.secondaryCobb > 0.0f))
+        {
+            ImGui::TextDisabled("Spine normal. Atur kurva di Spine Lab.");
+        }
+        else
+        {
+            ImGui::Text("%s, %s %s, %.0f deg", patternLabel(p.pattern), regionLabel(p.primaryRegion),
+                        p.primaryDirection == Spinewise::Direction::Left ? "kiri" : "kanan", p.primaryCobb);
+            if (p.pattern == Spinewise::CurvePattern::S)
+                ImGui::Text("Kurva sekunder: %.0f deg", p.secondaryCobb);
+            if (ImGui::SmallButton("Reset ke normal"))
+                m_app.spine().reset();
+        }
+
         ImGui::Spacing();
-        if (ImGui::Button("Keluar", buttonSize))
+        if (ImGui::Button("About & Credits", ImVec2(-1.0f, 36.0f)))
+        {
+            m_app.switchTo(ScreenId::About);
+        }
+
+        ImGui::Spacing();
+        if (ImGui::Button("Keluar", ImVec2(-1.0f, 36.0f)))
+        {
             m_app.quit();
+        }
 
         ImGui::Spacing();
         ImGui::Separator();
-        ImGui::TextDisabled("Aplikasi edukasi, bukan alat diagnosis.");
-        // TODO(Dinda): panel About & Credits (isi dari Rafiq)
+        ImGui::TextWrapped("%s", m_app.education().disclaimer.c_str());
     }
     ImGui::End();
 }
