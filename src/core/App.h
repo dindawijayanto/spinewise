@@ -2,6 +2,7 @@
 
 #include "core/Screen.h"
 #include "core/ScreenId.h"
+#include "data/EducationData.h"
 #include "spine/SpineController.h"
 
 #include <array>
@@ -33,6 +34,9 @@ public:
     Spinewise::SpineController& spine() { return m_spine; }
     const Spinewise::SpineController& spine() const { return m_spine; }
 
+    // Data edukasi, referensi, dan credits hasil parse JSON lokal.
+    const Spinewise::EducationContent& education() const { return m_education; }
+
 private:
     bool init();
     void shutdown();
@@ -43,6 +47,7 @@ private:
     int m_fbHeight = 0;
 
     Spinewise::SpineController m_spine;
+    Spinewise::EducationContent m_education;
 
     std::array<std::unique_ptr<Screen>, static_cast<size_t>(ScreenId::Count)> m_screens;
     Screen* m_current = nullptr;

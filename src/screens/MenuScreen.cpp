@@ -72,13 +72,20 @@ void MenuScreen::drawUI()
         }
 
         ImGui::Spacing();
-        if (ImGui::Button("Keluar", ImVec2(-1.0f, 32.0f)))
+        if (ImGui::Button("About & Credits", ImVec2(-1.0f, 36.0f)))
+        {
+            m_app.switchTo(ScreenId::About);
+        }
+
+        ImGui::Spacing();
+        if (ImGui::Button("Keluar", ImVec2(-1.0f, 36.0f)))
+        {
             m_app.quit();
+        }
 
         ImGui::Spacing();
         ImGui::Separator();
-        ImGui::TextDisabled("Aplikasi edukasi, bukan alat diagnosis.");
-        // TODO(Dinda): panel About & Credits (isi dari Rafiq)
+        ImGui::TextWrapped("%s", m_app.education().disclaimer.c_str());
     }
     ImGui::End();
 }

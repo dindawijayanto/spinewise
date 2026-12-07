@@ -1,0 +1,73 @@
+{
+  "appTitle": "SPINEWISE",
+  "course": "Komputer Grafis - A",
+  "teamName": "Ayo Bikin Roblox",
+  "members": [
+    {
+      "name": "Dinda Anggraini Wijayanto",
+      "nim": "245150207111090",
+      "role": "Setup Project CMake, Main Menu, State Machine & Panel Input Parameter"
+    },
+    {
+      "name": "Rafiqi Abyan Rasyadan",
+      "nim": "245150207111099",
+      "role": "Aset 3D Skeleton, Skeleton Explorer, Posture Lab, Konten Edukasi & Credits"
+    },
+    {
+      "name": "Dealova Nabila Salmah",
+      "nim": "245150201111048",
+      "role": "Orbit Camera, View Preset, Mode Comparison, Highlight Vertebra & Lighting"
+    },
+    {
+      "name": "Diny Eka Zharafah",
+      "nim": "245150207111088",
+      "role": "SpineParams, Spine Prosedural 24 Vertebra & Deformasi Kurva C/S"
+    }
+  ],
+  "assets": [
+    {
+      "name": "Model Kerangka Manusia 3D (Skeletons.obj)",
+      "author": "Z-Anatomy / BodyParts3D (Database Center for Life Science - DBCLS)",
+      "license": "CC BY-SA 2.1 JP / CC BY-SA 4.0",
+      "note": "Mesh anatomi tulang belakang (cervical, thoracic, lumbar), tengkorak, thorax, pelvis, dan ekstremitas diorganisasi ulang untuk visualisasi edukasi."
+    }
+  ],
+  "libraries": [
+    {
+      "name": "GLFW",
+      "version": "3.x",
+      "license": "zlib/libpng License",
+      "purpose": "Manajemen window, konteks OpenGL, dan input mouse/keyboard."
+    },
+    {
+      "name": "GLAD",
+      "version": "OpenGL 3.3 Core",
+      "license": "MIT / Public Domain (CC0)",
+      "purpose": "Loader fungsi modern OpenGL 3.3 Core Profile."
+    },
+    {
+      "name": "GLM (OpenGL Mathematics)",
+      "version": "1.x",
+      "license": "Happy Bunny License / MIT License",
+      "purpose": "Operasi vektor, matriks transformasi 3D, proyeksi, dan kuaternion."
+    },
+    {
+      "name": "Dear ImGui",
+      "version": "1.9x",
+      "license": "MIT License",
+      "purpose": "Antarmuka pengguna grafis (panel kontrol, slider, dan panel edukasi)."
+    },
+    {
+      "name": "tinyobjloader",
+      "version": "2.x",
+      "license": "MIT License",
+      "purpose": "Parsing file model 3D Wavefront OBJ secara offline."
+    },
+    {
+      "name": "nlohmann/json",
+      "version": "3.x (Single-Header)",
+      "license": "MIT License",
+      "purpose": "Parsing data edukasi, referensi, dan atribusi credits dari file JSON lokal."
+    }
+  ]
+}

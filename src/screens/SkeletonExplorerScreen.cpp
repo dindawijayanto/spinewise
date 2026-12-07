@@ -3,6 +3,7 @@
 #include "core/App.h"
 #include "render/Lighting.h"
 #include "render/Shader.h"
+#include "ui/EducationPanel.h"
 
 #include <GLFW/glfw3.h>
 #include <glad/gl.h>
@@ -286,11 +287,29 @@ void SkeletonExplorerScreen::drawUI()
     {
         const size_t idx = static_cast<size_t>(static_cast<int>(m_selectedRegion) - 1);
         const auto& info = m_regions[idx];
+        const char* regKey = (m_selectedRegion == SpineRegionId::Cervical) ? "cervical" :
+                             (m_selectedRegion == SpineRegionId::Thoracic) ? "thoracic" : "lumbar";
 
-        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.15f, 1.0f), "%s", info.name);
-        ImGui::Text("Ruas: %s", info.vertebraeRange);
-        ImGui::Spacing();
-        ImGui::TextWrapped("%s", info.description);
+        if (const auto* jsonReg = m_app.education().findRegion(regKey))
+        {
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.15f, 1.0f), "%s", jsonReg->name.c_str());
+            ImGui::Text("Ruas: %s", jsonReg->vertebrae.c_str());
+            ImGui::Spacing();
+            ImGui::TextWrapped("%s", jsonReg->summary.c_str());
+            if (!jsonReg->biomechanics.empty())
+            {
+                ImGui::Spacing();
+                ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.95f, 1.0f), "Catatan Biomekanika:");
+                ImGui::TextWrapped("%s", jsonReg->biomechanics.c_str());
+            }
+        }
+        else
+        {
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.15f, 1.0f), "%s", info.name);
+            ImGui::Text("Ruas: %s", info.vertebraeRange);
+            ImGui::Spacing();
+            ImGui::TextWrapped("%s", info.description);
+        }
     }
     else
     {
@@ -315,9 +334,7 @@ void SkeletonExplorerScreen::drawUI()
     ImGui::Text("Tampilan:");
     ImGui::Spacing();
 
-    // Three equal-width preset buttons on one row
-    const float presetBtnW = (ImGui::GetContentRegionAvail().x
-        - ImGui::GetStyle().ItemSpacing.x * 2.0f) / 3.0f;
+    const float presetBtnW = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 2.0f) / 3.0f;
     if (ImGui::Button("Depan", ImVec2(presetBtnW, 28.0f)))
     {
         m_camera.requestPreset(CameraPreset::Front);
@@ -332,6 +349,12 @@ void SkeletonExplorerScreen::drawUI()
     {
         m_camera.requestPreset(CameraPreset::Top);
     }
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    ui::drawExplanationAndReferences(m_app.education(), nullptr);
 
     ImGui::Spacing();
     ImGui::Separator();

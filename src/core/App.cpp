@@ -4,6 +4,7 @@
 #include "screens/PostureLabScreen.h"
 #include "screens/SkeletonExplorerScreen.h"
 #include "screens/SpineLabScreen.h"
+#include "screens/AboutScreen.h"
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
@@ -93,11 +94,14 @@ bool App::init()
     ImGui::StyleColorsDark();
     ImGui_ImplGlfw_InitForOpenGL(m_window, true);
     ImGui_ImplOpenGL3_Init(kGlslVersion);
+
+    m_education = Spinewise::loadEducationContent();
+
     m_screens[static_cast<size_t>(ScreenId::Menu)] = std::make_unique<MenuScreen>(*this);
     m_screens[static_cast<size_t>(ScreenId::SkeletonExplorer)] = std::make_unique<SkeletonExplorerScreen>(*this);
     m_screens[static_cast<size_t>(ScreenId::SpineLab)] = std::make_unique<SpineLabScreen>(*this);
     m_screens[static_cast<size_t>(ScreenId::PostureLab)] = std::make_unique<PostureLabScreen>(*this);
-
+    m_screens[static_cast<size_t>(ScreenId::About)] = std::make_unique<AboutScreen>(*this);
     switchTo(ScreenId::Menu);
     return true;
 }

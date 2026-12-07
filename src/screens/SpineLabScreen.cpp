@@ -1,4 +1,4 @@
-#include <glm/common.hpp>
+﻿#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include "screens/SpineLabScreen.h"
 #include <tiny_obj_loader.h>
@@ -9,6 +9,7 @@
 #include "render/Lighting.h"
 #include "ui/CommonUI.h"
 #include "ui/SpineParamsPanel.h"
+#include "ui/EducationPanel.h"
 
 #include <glad/gl.h>
 #include <glm/ext/matrix_transform.hpp>
@@ -582,5 +583,11 @@ void SpineLabScreen::drawUI()
         ImGui::TextDisabled("Kiri: Normal   |   Kanan: Deformasi");
     }
 
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    ui::drawExplanationAndReferences(m_app.education(), &m_app.spine().params());
+
     ImGui::End();
 }
+

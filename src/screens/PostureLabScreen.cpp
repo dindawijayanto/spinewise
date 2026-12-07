@@ -3,6 +3,7 @@
 #include "core/App.h"
 #include "render/Lighting.h"
 #include "render/Shader.h"
+#include "ui/EducationPanel.h"
 
 #include <GLFW/glfw3.h>
 #include <glad/gl.h>
@@ -68,7 +69,7 @@ namespace
                 const float arch = std::sin(glm::pi<float>() * t);
                 const float focus = std::exp(-std::pow((t - centerU) / width, 2.0f));
                 return dirSign * primaryAmp * arch * (0.55f + 0.65f * focus);
-                };
+            };
 
             outOffsetX = evalX(u);
 
@@ -89,14 +90,10 @@ namespace
                 const float lowerWave = std::sin(glm::pi<float>() * std::clamp(t / 0.54f, 0.0f, 1.0f));
                 if (lowerIsPrimary)
                 {
-                    // Kurva utama (+dirSign * primaryAmp) di bawah (Lumbar/Thoracolumbar),
-                    // kurva kompensasi berlawanan arah (-dirSign * secondaryAmp) di atas (Thoracic).
                     return dirSign * (primaryAmp * lowerWave - secondaryAmp * upperWave);
                 }
-                // Kurva utama (+dirSign * primaryAmp) di atas (Thoracic),
-                // kurva kompensasi berlawanan arah (-dirSign * secondaryAmp) di bawah (Lumbar).
                 return dirSign * (primaryAmp * upperWave - secondaryAmp * lowerWave);
-                };
+            };
 
             outOffsetX = evalX(u);
 
@@ -446,6 +443,12 @@ void PostureLabScreen::drawUI()
     ImGui::Separator();
     ImGui::Spacing();
 
+    ui::drawExplanationAndReferences(m_app.education(), &m_activeParams);
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
     if (ImGui::Button("Reset View", ImVec2(-1.0f, 30.0f)))
     {
         resetPostureCamera(m_camera, m_cameraInput, m_modelMatrix);
@@ -675,7 +678,6 @@ bool PostureLabScreen::loadSkeletonBase(const std::string& objPath)
                 tri[v].regionId = regionId;
                 tri[v].part = part;
 
-                // Fallback klasifikasi anatomi berdasarkan tinggi vertikal Z jika OBJ tidak memisahkan submesh
                 if (part == AnatomyPart::LowerLimb || part == AnatomyPart::Other)
                 {
                     const float z = tri[v].pos.z;
@@ -917,7 +919,6 @@ void PostureLabScreen::updateDeformedMesh(const Spinewise::SpineParams& params)
 
         case AnatomyPart::Skull:
         {
-            // Kepala tetap relatif tegak (righting reflex) mengikuti ujung leher
             const float headTilt = shoulderTiltRad * 0.20f;
             const float headShiftX = shoulderOffsetX * 0.72f;
             const float skullPivotZ = m_spineMaxZ + 0.30f;
